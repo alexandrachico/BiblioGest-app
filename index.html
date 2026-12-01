@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BiblioGest — Sistema de Gestión de Biblioteca</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- PANTALLA 1: LOGIN EDITORIAL ASIMÉTRICO -->
+  <div id="pantalla-login" class="login-split">
+    <!-- Columna Izquierda: Formulario -->
+    <section class="login-panel-form">
+      <div class="login-box">
+        <div class="brand-row">
+          <span class="brand-mark">📖</span>
+          <span class="brand-name">BiblioGest</span>
+        </div>
+
+        <div id="estado-supabase" class="status-inline status-checking">
+          <span class="dot"></span> Verificando conexión con Supabase...
+        </div>
+
+        <h1 class="login-title">Bienvenido de nuevo</h1>
+        <p class="login-subtitle">Accede a tu espacio de gestión bibliotecaria o consulta el catálogo.</p>
+
+        <form onsubmit="iniciarSesion(event)" class="form-auth">
+          <div class="form-group">
+            <label for="login-usuario">Usuario</label>
+            <input type="text" id="login-usuario" placeholder="Ingresa tu usuario" required>
+          </div>
+
+          <div class="form-group">
+            <label for="login-password">Contraseña</label>
+            <input type="password" id="login-password" placeholder="Ingresa tu contraseña" required>
+          </div>
+
+          <p id="login-error" class="login-error"></p>
+
+          <button type="submit" class="btn-submit-auth">Entrar al sistema</button>
+        </form>
+
+        <div class="quick-access-bar">
+          <span class="quick-label">Ingreso rápido:</span>
+          <button type="button" class="quick-link" onclick="accesoRapido('admin', 'ABCDE')">
+            Modo Administrador
+          </button>
+          <span class="sep">·</span>
+          <button type="button" class="quick-link" onclick="accesoRapido('lector', '9876')">
+            Modo Lector
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Columna Derecha: Ambientación de Biblioteca -->
+    <aside class="login-panel-visual">
+      <div class="visual-quote-card">
+        <span class="visual-tag">Control de préstamos y catálogo</span>
+        <h2>Cada ejemplar en su lugar, cada préstamo al día.</h2>
+        <p>Administra existencias, registro de lectores y devoluciones desde un solo panel conectado en tiempo real.</p>
+      </div>
+    </aside>
+  </div>
+
+  <!-- PANTALLA 2: SISTEMA PRINCIPAL -->
+  <div id="app-principal" class="layout hidden">
+    <!-- Menú Lateral -->
+    <aside class="sidebar">
+      <div>
+        <h2>📚 BiblioGest</h2>
+        <div id="badge-rol-activo" class="rol-tag">Rol: Administrador</div>
+        <nav>
+          <button id="nav-prestamos" class="nav-btn active" onclick="cambiarVista('prestamos', this)">Préstamos</button>
+          <button id="nav-libros" class="nav-btn" onclick="cambiarVista('libros', this)">Catálogo de Libros</button>
+          <button id="nav-lectores" class="nav-btn" onclick="cambiarVista('lectores', this)">Lectores</button>
+        </nav>
+      </div>
+
+      <button class="btn-logout" onclick="cerrarSesion()">🚪 Cerrar Sesión</button>
+    </aside>
+
+    <!-- Contenido Principal -->
+    <main class="content">
+
+      <!-- VISTA 1: PRÉSTAMOS -->
+      <section id="vista-prestamos" class="vista active">
+        <div class="header-vista">
+          <h1>Gestión de Préstamos</h1>
+          <button class="btn-primary" onclick="abrirModal('modal-prestamo')">+ Nuevo Préstamo</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Libro</th>
+              <th>Lector</th>
+              <th>Carnet</th>
+              <th>Fecha Límite</th>
+              <th>Estado</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-prestamos"></tbody>
+        </table>
+      </section>
+
+      <!-- VISTA 2: CATÁLOGO DE LIBROS -->
+      <section id="vista-libros" class="vista">
+        <div class="header-vista">
+          <h1>Catálogo de Libros</h1>
+          <div class="acciones-header">
+            <input type="text" id="buscador-libros" placeholder="Buscar por título o autor..." oninput="filtrarLibros()">
+            <button id="btn-nuevo-libro" class="btn-primary" onclick="abrirModal('modal-libro')">+ Nuevo Libro</button>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Título</th>
+              <th>Autor</th>
+              <th>Categoría</th>
+              <th>Disponibles</th>
+              <th id="col-accion-libros">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-libros"></tbody>
+        </table>
+      </section>
+
+      <!-- VISTA 3: LECTORES -->
+      <section id="vista-lectores" class="vista">
+        <div class="header-vista">
+          <h1>Registro de Lectores</h1>
+          <button class="btn-primary" onclick="abrirModal('modal-lector')">+ Nuevo Lector</button>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Código Carnet</th>
+              <th>Estado</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="tabla-lectores"></tbody>
+        </table>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- MODAL: NUEVO PRÉSTAMO -->
+  <div id="modal-prestamo" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Registrar Préstamo</h2>
+        <button class="btn-cerrar" onclick="cerrarModal('modal-prestamo')">&times;</button>
+      </div>
+      <form onsubmit="guardarPrestamo(event)">
+        <div class="form-group">
+          <label>Lector:</label>
+          <select id="select-lector" required></select>
+        </div>
+        <div class="form-group">
+          <label>Libro (solo disponibles):</label>
+          <select id="select-libro" required></select>
+        </div>
+        <div class="form-group">
+          <label>Fecha límite de devolución:</label>
+          <input type="date" id="fecha-devolucion" required>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secundario" onclick="cerrarModal('modal-prestamo')">Cancelar</button>
+          <button type="submit" class="btn-primary">Confirmar Préstamo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: NUEVO LIBRO -->
+  <div id="modal-libro" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Agregar Libro al Catálogo</h2>
+        <button class="btn-cerrar" onclick="cerrarModal('modal-libro')">&times;</button>
+      </div>
+      <form onsubmit="guardarLibro(event)">
+        <div class="form-group">
+          <label>Título:</label>
+          <input type="text" id="libro-titulo" required placeholder="Ej. El Túnel">
+        </div>
+        <div class="form-group">
+          <label>Autor:</label>
+          <input type="text" id="libro-autor" required placeholder="Ej. Ernesto Sabato">
+        </div>
+        <div class="form-group">
+          <label>Categoría:</label>
+          <input type="text" id="libro-categoria" required placeholder="Ej. Novela">
+        </div>
+        <div class="form-group">
+          <label>Cantidad de copias:</label>
+          <input type="number" id="libro-copias" min="1" value="1" required>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secundario" onclick="cerrarModal('modal-libro')">Cancelar</button>
+          <button type="submit" class="btn-primary">Guardar Libro</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: EDITAR LIBRO -->
+  <div id="modal-editar-libro" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Editar Libro</h2>
+        <button class="btn-cerrar" onclick="cerrarModal('modal-editar-libro')">&times;</button>
+      </div>
+      <form onsubmit="guardarEdicionLibro(event)">
+        <input type="hidden" id="edit-libro-id">
+        <div class="form-group">
+          <label>Título:</label>
+          <input type="text" id="edit-libro-titulo" required>
+        </div>
+        <div class="form-group">
+          <label>Autor:</label>
+          <input type="text" id="edit-libro-autor" required>
+        </div>
+        <div class="form-group">
+          <label>Categoría:</label>
+          <input type="text" id="edit-libro-categoria" required>
+        </div>
+        <div class="form-group">
+          <label>Copias totales:</label>
+          <input type="number" id="edit-libro-totales" min="1" required>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secundario" onclick="cerrarModal('modal-editar-libro')">Cancelar</button>
+          <button type="submit" class="btn-primary">Guardar Cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: NUEVO LECTOR -->
+  <div id="modal-lector" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Registrar Nuevo Lector</h2>
+        <button class="btn-cerrar" onclick="cerrarModal('modal-lector')">&times;</button>
+      </div>
+      <form onsubmit="guardarLector(event)">
+        <div class="form-group">
+          <label>Nombre completo:</label>
+          <input type="text" id="lector-nombre" required placeholder="Ej. María Gómez">
+        </div>
+        <div class="form-group">
+          <label>Código de Carnet / DNI:</label>
+          <input type="text" id="lector-carnet" required placeholder="Ej. 2026003">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secundario" onclick="cerrarModal('modal-lector')">Cancelar</button>
+          <button type="submit" class="btn-primary">Registrar Lector</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: EDITAR LECTOR -->
+  <div id="modal-editar-lector" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Editar Lector</h2>
+        <button class="btn-cerrar" onclick="cerrarModal('modal-editar-lector')">&times;</button>
+      </div>
+      <form onsubmit="guardarEdicionLector(event)">
+        <input type="hidden" id="edit-lector-id">
+        <div class="form-group">
+          <label>Nombre completo:</label>
+          <input type="text" id="edit-lector-nombre" required>
+        </div>
+        <div class="form-group">
+          <label>Código de Carnet / DNI:</label>
+          <input type="text" id="edit-lector-carnet" required>
+        </div>
+        <div class="form-group">
+          <label>Estado:</label>
+          <select id="edit-lector-estado" required>
+            <option value="activo">activo</option>
+            <option value="sancionado">sancionado</option>
+          </select>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secundario" onclick="cerrarModal('modal-editar-lector')">Cancelar</button>
+          <button type="submit" class="btn-primary">Guardar Cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js"></script>
+</body>
+</html>
